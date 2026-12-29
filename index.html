@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f3d23" />
+  <title>台灣 16 張麻將｜練習與連線</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <style>
+    :root {
+      --bg: #0b2d1a;
+      --table: #145330;
+      --panel: rgba(7, 26, 15, 0.82);
+      --gold: #f5c542;
+      --gold-dark: #c9971a;
+      --ivory: #fffdf5;
+      --ivory-edge: #d8ccb2;
+      --text: #f3f7f4;
+      --muted: #b0cbb9;
+      --man: #d32f2f;
+      --pin: #1565c0;
+      --sou: #2e7d32;
+      --honor: #263238;
+      --ok: #22c55e;
+      --bad: #ef4444;
+      --warn: #f59e0b;
+      --accent: #38bdf8;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: radial-gradient(circle at top, #1d6f40 0%, var(--bg) 72%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 12px;
+    }
+    .container { max-width: 1040px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: 1.25rem;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .header-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .stat-pill {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+    }
+    .stat-pill strong { color: var(--gold); }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.28);
+      color: var(--text);
+      padding: 9px 6px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { background: rgba(255,255,255,0.1); }
+    .tab-btn.active {
+      background: var(--gold);
+      color: #1c1917;
+      border-color: var(--gold);
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.32);
+    }
+
+    .context-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .badge {
+      font-size: 0.82rem;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    .badge.gold { background: rgba(245,197,66,0.2); border-color: rgba(245,197,66,0.6); color: #fde68a; font-weight: 700; }
+    .badge.flower { background: rgba(236,72,153,0.18); border-color: rgba(236,72,153,0.5); color: #fbcfe8; }
+    .badge.accent { background: rgba(56,189,248,0.18); border-color: rgba(56,189,248,0.5); color: #bae6fd; font-weight: 700; }
+
+    .section-label { font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+
+    .hand-area {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: var(--table);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 14px 10px;
+      margin-bottom: 12px;
+      min-height: 82px;
+    }
+    .tile-group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    .meld-group {
+      display: flex; gap: 2px; padding: 3px; border-radius: 8px;
+      background: rgba(0,0,0,0.24); border: 1px dashed rgba(255,255,255,0.22);
+    }
+
+    .tile {
+      width: 38px;
+      height: 52px;
+      background: linear-gradient(180deg, #fff 0%, var(--ivory) 82%, #e9dec7 100%);
+      border: 1px solid var(--ivory-edge);
+      border-bottom: 4px solid #b5a688;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      user-select: none;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.32);
+      line-height: 1.05;
+      position: relative;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .tile .num { font-size: 1.1rem; }
+    .tile .suit { font-size: 0.68rem; font-weight: 800; opacity: 0.92; }
+    .tile.man { color: var(--man); }
+    .tile.pin { color: var(--pin); }
+    .tile.sou { color: var(--sou); }
+    .tile.wind { color: var(--honor); font-size: 1.2rem; }
+    .tile.dragon-r { color: #c62828; font-size: 1.25rem; }
+    .tile.dragon-g { color: #1b5e20; font-size: 1.25rem; }
+    .tile.dragon-w { color: #1565c0; font-size: 1.1rem; border-color: #90caf9; }
+
+    .tile.win-tile {
+      margin-left: 8px;
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px var(--gold), 0 4px 12px rgba(245,197,66,0.45);
+      transform: translateY(-4px);
+    }
+    .tile.win-tile::after {
+      content: "胡";
+      position: absolute; top: -10px; right: -6px;
+      background: var(--gold); color: #1c1917;
+      font-size: 0.62rem; padding: 1px 4px; border-radius: 4px; font-weight: 900;
+    }
+    .tile.mini { width: 32px; height: 44px; }
+    .tile.mini .num { font-size: 0.92rem; }
+    .tile.mini .suit { font-size: 0.58rem; }
+    .tile.xs { width: 26px; height: 35px; border-bottom-width: 3px; border-radius: 4px; }
+    .tile.xs .num { font-size: 0.78rem; }
+    .tile.xs .suit { font-size: 0.48rem; }
+    .tile.xs.wind, .tile.xs.dragon-r, .tile.xs.dragon-g, .tile.xs.dragon-w { font-size: 0.85rem; }
+
+    .tile.closed-back {
+      background: linear-gradient(180deg, #2e7d32 0%, #1b5e20 100%);
+      border-color: #144417; border-bottom-color: #0d2e0f; color: transparent;
+    }
+    .tile.clickable { cursor: pointer; }
+    .tile.clickable:hover { transform: translateY(-4px); }
+    .tile.selected {
+      transform: translateY(-10px) !important;
+      box-shadow: 0 0 0 2px var(--gold), 0 8px 14px rgba(0,0,0,0.45);
+      border-color: var(--gold);
+    }
+    .tile.ans-hit { box-shadow: 0 0 0 2px var(--ok), 0 0 12px rgba(34,197,94,0.7); border-color: var(--ok); }
+    .tile.ans-miss { box-shadow: 0 0 0 2px var(--warn), 0 0 12px rgba(245,158,11,0.7); border-color: var(--warn); }
+    .tile.ans-wrong { box-shadow: 0 0 0 2px var(--bad); border-color: var(--bad); opacity: 0.68; }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .stepper {
+      display: flex; align-items: center;
+      background: rgba(0,0,0,0.34); border-radius: 10px; border: 1px solid rgba(255,255,255,0.22); overflow: hidden;
+    }
+    .stepper button {
+      width: 38px; height: 40px; border: none; background: transparent;
+      color: var(--text); font-size: 1.2rem; cursor: pointer;
+    }
+    .stepper input {
+      width: 58px; height: 40px; border: none; background: transparent;
+      color: var(--gold); text-align: center; font-size: 1.2rem; font-weight: 800; outline: none;
+    }
+
+    .btn {
+      padding: 9px 15px; border-radius: 10px; border: none;
+      font-size: 0.9rem; font-weight: 800; cursor: pointer; transition: 0.14s;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--gold); color: #1c1917; }
+    .btn-danger { background: var(--bad); color: #fff; }
+    .btn-ok { background: var(--ok); color: #052e16; }
+    .btn-accent { background: var(--accent); color: #082f49; }
+    .btn-secondary {
+      background: rgba(255,255,255,0.12); color: var(--text);
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+
+    .result-box {
+      margin-top: 12px; padding: 12px 14px; border-radius: 12px;
+      background: rgba(0,0,0,0.38); border-left: 5px solid var(--muted); line-height: 1.55; display: none;
+    }
+    .result-box.show { display: block; }
+    .result-box.ok { border-left-color: var(--ok); }
+    .result-box.bad { border-left-color: var(--bad); }
+    .result-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 4px; }
+    .tai-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .tai-chip { background: rgba(255,255,255,0.12); padding: 3px 9px; border-radius: 999px; font-size: 0.84rem; }
+    .tai-chip strong { color: var(--gold); }
+
+    .selector-grid { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .selector-row { display: flex; flex-wrap: wrap; gap: 4px; }
+
+    /* 四人牌桌 */
+    .table-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .opp-box {
+      background: rgba(0,0,0,0.28);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 8px;
+      font-size: 0.82rem;
+    }
+    .opp-box.active-turn {
+      border-color: var(--gold);
+      box-shadow: 0 0 12px rgba(245,197,66,0.35);
+    }
+    .opp-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-weight: 700; }
+    .opp-discards { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 4px; min-height: 36px; }
+
+    .center-board {
+      background: var(--table);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .log-line { font-size: 0.82rem; color: #fde68a; }
+
+    .action-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin-bottom: 10px; min-height: 40px;
+    }
+    .coach-box {
+      background: rgba(56,189,248,0.14);
+      border: 1px solid rgba(56,189,248,0.4);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      margin-bottom: 10px;
+    }
+
+    .my-hand-scroll {
+      overflow-x: auto;
+      padding-bottom: 6px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    input[type="text"], select {
+      background: rgba(0,0,0,0.38); color: var(--text);
+      border: 1px solid rgba(255,255,255,0.24);
+      padding: 8px 10px; border-radius: 8px; font-size: 0.9rem;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.68);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999;
+    }
+    .modal {
+      background: #103320; border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 16px; padding: 18px; width: 100%; max-width: 420px;
+    }
+    .modal h2 { margin: 0 0 12px; font-size: 1.15rem; color: var(--gold); }
+    .rule-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 0.92rem;
+    }
+    .hidden { display: none !important; }
+
+    @media (max-width: 680px) {
+      .tabs { grid-template-columns: repeat(2, 1fr); }
+      .table-grid { grid-template-columns: 1fr; }
+      .tile { width: 34px; height: 47px; }
+      .tile .num { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🀄 台灣 16 張麻將</h1>
+      <div class="header-right">
+        <div class="stat-pill">分數 <strong id="stat-score">0</strong></div>
+        <div class="stat-pill">連勝 <strong id="stat-combo">0</strong></div>
+        <div class="stat-pill">正確 <strong id="stat-acc">0/0</strong></div>
+        <button class="btn btn-secondary" id="btn-rules" style="padding:6px 12px; font-size:0.84rem;">⚙ 規則</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tai">算台挑戰</button>
+      <button class="tab-btn" data-tab="wait">多面聽快手</button>
+      <button class="tab-btn" data-tab="solo">單機 1 對 3</button>
+      <button class="tab-btn" data-tab="multi">多人連線</button>
+    </div>
+
+    <!-- 1. 算台挑戰 -->
+    <section id="panel-tai" class="card">
+      <div class="context-bar" id="tai-context"></div>
+      <div class="section-label">手牌與副露（右側翹起為胡牌張）</div>
+      <div class="hand-area" id="tai-hand"></div>
+      <div class="controls">
+        <strong>總台數：</strong>
+        <div class="stepper">
+          <button type="button" id="tai-minus">−</button>
+          <input type="number" id="tai-input" min="0" max="99" value="3" />
+          <button type="button" id="tai-plus">+</button>
+        </div>
+        <button class="btn btn-primary" id="tai-submit">送出答案</button>
+        <button class="btn btn-secondary" id="tai-next">下一題</button>
+      </div>
+      <div class="result-box" id="tai-result"></div>
+    </section>
+
+    <!-- 2. 多面聽快手 -->
+    <section id="panel-wait" class="card hidden">
+      <div class="controls" style="justify-content:space-between;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="section-label" style="margin:0;">難度：</span>
+          <select id="wait-diff">
+            <option value="normal">一般隨機（1~3 洞）</option>
+            <option value="qing">清一色進階（多面聽）</option>
+          </select>
+        </div>
+        <span class="badge gold" id="wait-selected-count">已選 0 張</span>
+      </div>
+      <div class="section-label">點選出這手 16 張牌「所有會胡的牌」：</div>
+      <div class="hand-area" id="wait-hand"></div>
+      <div class="selector-grid" id="wait-selector"></div>
+      <div class="controls">
+        <button class="btn btn-primary" id="wait-submit">送出檢查</button>
+        <button class="btn btn-secondary" id="wait-clear">清除重選</button>
+        <button class="btn btn-secondary" id="wait-next">換一題</button>
+      </div>
+      <div class="section-label">批改：<span style="color:#86efac;">綠=答對</span> ｜ <span style="color:#fcd34d;">黃=漏選</span> ｜ <span style="color:#fca5a5;">紅=誤選</span></div>
+      <div class="result-box" id="wait-result"></div>
+    </section>
+
+    <!-- 3. 單機 1 對 3 -->
+    <section id="panel-solo" class="card hidden">
+      <div class="controls" style="justify-content:space-between;">
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+          <span class="badge gold" id="solo-info">準備開局</span>
+          <label class="badge accent" style="cursor:pointer; display:flex; align-items:center; gap:4px;">
+            <input type="checkbox" id="solo-coach" checked /> 教練提示
+          </label>
+        </div>
+        <button class="btn btn-primary" id="solo-start">開始新局</button>
+      </div>
+      <div class="table-grid" id="solo-opponents"></div>
+      <div class="center-board">
+        <div>
+          <span class="badge" id="solo-deck">剩餘 -- 張</span>
+          <span class="badge" id="solo-last-discard">最新打牌：--</span>
+        </div>
+        <div class="log-line" id="solo-log">點擊「開始新局」進行 1 對 3 實戰練習</div>
+      </div>
+      <div class="coach-box hidden" id="solo-coach-box"></div>
+      <div class="action-bar" id="solo-actions"></div>
+      <div class="section-label" id="solo-my-label">你的手牌（點一下選取、再點一次出牌）</div>
+      <div class="hand-area my-hand-scroll" id="solo-my-hand"></div>
+      <div class="section-label">你的海底</div>
+      <div class="opp-discards" id="solo-my-discards" style="margin-bottom:8px;"></div>
+      <div class="result-box" id="solo-result"></div>
+    </section>
+
+    <!-- 4. 多人連線 -->
+    <section id="panel-multi" class="card hidden">
+      <div id="mp-lobby">
+        <div class="section-label" style="margin-bottom:8px;">輸入暱稱即可免註冊開房，或輸入 4 碼房號加入朋友牌桌（需透過 `npm start` 或 Render 伺服器連線）。</div>
+        <div class="controls">
+          <input type="text" id="mp-name" placeholder="你的暱稱" maxlength="10" value="玩家" />
+          <button class="btn btn-primary" id="mp-create">建立新房間</button>
+        </div>
+        <div class="controls">
+          <input type="text" id="mp-code-input" placeholder="4 碼房號" maxlength="4" style="width:110px;" />
+          <button class="btn btn-accent" id="mp-join">加入房間</button>
+        </div>
+        <div class="result-box show" id="mp-status">尚未連線</div>
+      </div>
+
+      <div id="mp-room" class="hidden">
+        <div class="controls" style="justify-content:space-between;">
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            <span class="badge gold" id="mp-room-badge">房號 ----</span>
+            <span class="badge" id="mp-deck-badge">剩餘 -- 張</span>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-secondary" id="mp-fill-ai">補滿 AI</button>
+            <button class="btn btn-primary" id="mp-start">開局 / 下一局</button>
+          </div>
+        </div>
+        <div class="table-grid" id="mp-opponents"></div>
+        <div class="center-board">
+          <span class="badge" id="mp-last-discard">最新打牌：--</span>
+          <div class="log-line" id="mp-log">等待玩家加入...</div>
+        </div>
+        <div class="action-bar" id="mp-actions"></div>
+        <div class="section-label" id="mp-my-label">你的手牌</div>
+        <div class="hand-area my-hand-scroll" id="mp-my-hand"></div>
+        <div class="opp-discards" id="mp-my-discards" style="margin-bottom:8px;"></div>
+        <div class="result-box" id="mp-result"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 規則設定 Modal -->
+  <div class="modal-backdrop hidden" id="rules-modal">
+    <div class="modal">
+      <h2>⚙ 台灣 16 張規則設定</h2>
+      <div class="rule-row"><span>底（baseScore）</span><input type="number" id="r-base" min="0" step="10" style="width:90px;" /></div>
+      <div class="rule-row"><span>台（taiScore）</span><input type="number" id="r-tai" min="0" step="10" style="width:90px;" /></div>
+      <div class="rule-row"><span>含花牌</span><input type="checkbox" id="r-flower" /></div>
+      <div class="rule-row"><span>嚴格平胡（無花無字雙面聽）</span><input type="checkbox" id="r-pinghu" /></div>
+      <div class="rule-row"><span>允許嚦咕嚦咕（8台）</span><input type="checkbox" id="r-liku" /></div>
+      <div class="rule-row"><span>允許一炮多響</span><input type="checkbox" id="r-multiron" /></div>
+      <div class="rule-row">
+        <span>字一色台數</span>
+        <select id="r-ziyise"><option value="8">8 台</option><option value="16">16 台</option></select>
+      </div>
+      <div class="controls" style="justify-content:flex-end; margin-top:14px; margin-bottom:0;">
+        <button class="btn btn-secondary" id="r-cancel">取消</button>
+        <button class="btn btn-primary" id="r-save">儲存套用</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 註冊 Service Worker (PWA)
+    if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    // ==========================================
+    // 共用核心引擎
+    // ==========================================
+    const TILE_NAMES = [
+      '一萬','二萬','三萬','四萬','五萬','六萬','七萬','八萬','九萬',
+      '一筒','二筒','三筒','四筒','五筒','六筒','七筒','八筒','九筒',
+      '一條','二條','三條','四條','五條','六條','七條','八條','九條',
+      '東','南','西','北','中','發','白'
+    ];
+    const NUM_CN = ['一','二','三','四','五','六','七','八','九'];
+    const FLOWER_NAMES = ['', '春(1)', '夏(2)', '秋(3)', '冬(4)', '梅(5)', '蘭(6)', '竹(7)', '菊(8)'];
+
+    const DEFAULT_RULES = {
+      baseScore: 100,
+      taiScore: 20,
+      hasFlower: true,
+      allowLiKu: true,
+      allowMultiRon: true,
+      flowerKongTai: 2,
+      ziYiSeTai: 8,
+      strictPingHu: true,
+      dealerRule: '2n+1',
+    };
+
+    let RULES = loadRules();
+    function loadRules() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('twmj_rules') || 'null');
+        return saved ? { ...DEFAULT_RULES, ...saved } : { ...DEFAULT_RULES };
+      } catch { return { ...DEFAULT_RULES }; }
+    }
+    function saveRules(r) {
+      RULES = { ...DEFAULT_RULES, ...r };
+      try { localStorage.setItem('twmj_rules', JSON.stringify(RULES)); } catch {}
+    }
+
+    function toCounts(tiles) {
+      const c = new Array(34).fill(0);
+      for (const t of tiles) if (t >= 0 && t < 34) c[t]++;
+      return c;
+    }
+
+    function extractMelds(counts, current, results) {
+      const first = counts.findIndex(c => c > 0);
+      if (first === -1) { results.push([...current]); return; }
+      if (counts[first] >= 3) {
+        counts[first] -= 3;
+        current.push({ type: 'pon', tiles: [first, first, first], concealed: true });
+        extractMelds(counts, current, results);
+        current.pop();
+        counts[first] += 3;
+      }
+      if (first <= 26 && first % 9 <= 6 && counts[first + 1] > 0 && counts[first + 2] > 0) {
+        counts[first]--; counts[first + 1]--; counts[first + 2]--;
+        current.push({ type: 'chi', tiles: [first, first + 1, first + 2], concealed: true });
+        extractMelds(counts, current, results);
+        current.pop();
+        counts[first]++; counts[first + 1]++; counts[first + 2]++;
+      }
+    }
+
+    function findAllDecompositions(handCounts, meldsCount) {
+      if (handCounts.reduce((a, b) => a + b, 0) + meldsCount * 3 !== 17) return [];
+      const res = [];
+      for (let i = 0; i < 34; i++) {
+        if (handCounts[i] >= 2) {
+          const next = [...handCounts];
+          next[i] -= 2;
+          const ms = [];
+          extractMelds(next, [], ms);
+          for (const m of ms) res.push({ pair: i, melds: m });
+        }
+      }
+      return res;
+    }
+
+    function isLiKuLiKu(handCounts, meldsCount) {
+      if (meldsCount > 0 || handCounts.reduce((a, b) => a + b, 0) !== 17) return false;
+      let pairs = 0, triplets = 0;
+      for (const c of handCounts) {
+        if (c === 2) pairs++;
+        else if (c === 3) triplets++;
+        else if (c === 4) pairs += 2;
+        else if (c !== 0) return false;
+      }
+      return pairs === 7 && triplets === 1;
+    }
+
+    function getWaits(handCounts16, melds = [], rules = RULES) {
+      const waits = [];
+      for (let t = 0; t < 34; t++) {
+        if (handCounts16[t] >= 4) continue;
+        const test = [...handCounts16];
+        test[t]++;
+        if (findAllDecompositions(test, melds.length).length > 0 || (rules.allowLiKu && isLiKuLiKu(test, melds.length))) {
+          waits.push(t);
+        }
+      }
+      return waits;
+    }
+
+    function getSuitType(allTiles) {
+      let m = false, p = false, s = false, h = false;
+      for (const t of allTiles) {
+        if (t <= 8) m = true;
+        else if (t <= 17) p = true;
+        else if (t <= 26) s = true;
+        else h = true;
+      }
+      const n = (m ? 1 : 0) + (p ? 1 : 0) + (s ? 1 : 0);
+      if (n === 0 && h) return 'ziYiSe';
+      if (n === 1 && !h) return 'qingYiSe';
+      if (n === 1 && h) return 'hunYiSe';
+      return 'normal';
+    }
+
+    function calculateScore(ctx, rules = RULES) {
+      const melds = ctx.melds || [];
+      const flowers = ctx.flowers || [];
+      const flags = ctx.flags || {};
+      const decomps = findAllDecompositions(ctx.handCounts, melds.length);
+      const liKuOk = rules.allowLiKu && isLiKuLiKu(ctx.handCounts, melds.length);
+      if (decomps.length === 0 && !liKuOk) {
+        return { isWin: false, totalTai: 0, items: [], totalAmount: 0, waits: [] };
+      }
+      const waitingCounts = [...ctx.handCounts];
+      waitingCounts[ctx.winTile]--;
+      const waits = getWaits(waitingCounts, melds, rules);
+      const isSingleWait = waits.length === 1;
+      const allTiles = [];
+      for (let i = 0; i < 34; i++) for (let k = 0; k < ctx.handCounts[i]; k++) allTiles.push(i);
+      for (const m of melds) for (let k = 0; k < 3; k++) allTiles.push(m.tiles[0]);
+      const suitType = getSuitType(allTiles);
+      const isMenQing = melds.every(m => m.type === 'closed_kong');
+
+      const common = () => {
+        const items = [];
+        if (ctx.isDealer || (!ctx.isSelfDraw && ctx.isOpponentDealer)) {
+          const st = ctx.dealerStreak || 0;
+          items.push({ name: st > 0 ? `莊家連${st}拉${st}` : '莊家', tai: st > 0 ? st * 2 + 1 : 1 });
+        }
+        if (isMenQing && ctx.isSelfDraw) items.push({ name: '門清一摸三', tai: 3 });
+        else if (isMenQing) items.push({ name: '門清', tai: 1 });
+        else if (ctx.isSelfDraw) items.push({ name: '自摸', tai: 1 });
+        if (flags.isAfterKongOrFlower) items.push({ name: '槓上開花', tai: 1 });
+        if (flags.isRobbingKong) items.push({ name: '搶槓胡', tai: 1 });
+        if (flags.isLastTile) items.push({ name: ctx.isSelfDraw ? '海底撈月' : '海底撈魚', tai: 1 });
+        if (rules.hasFlower && flowers.length > 0) {
+          const seatIdx = ctx.seatWind - 27 + 1;
+          if (flowers.includes(seatIdx)) items.push({ name: `正花(${FLOWER_NAMES[seatIdx]})`, tai: 1 });
+          if (flowers.includes(seatIdx + 4)) items.push({ name: `正花(${FLOWER_NAMES[seatIdx + 4]})`, tai: 1 });
+          if ([1,2,3,4].every(f => flowers.includes(f))) items.push({ name: '花槓(春夏秋冬)', tai: rules.flowerKongTai });
+          if ([5,6,7,8].every(f => flowers.includes(f))) items.push({ name: '花槓(梅蘭竹菊)', tai: rules.flowerKongTai });
+        }
+        if (suitType === 'ziYiSe') items.push({ name: '字一色', tai: rules.ziYiSeTai });
+        else if (suitType === 'qingYiSe') items.push({ name: '清一色', tai: 8 });
+        else if (suitType === 'hunYiSe') items.push({ name: '湊一色', tai: 4 });
+        return items;
+      };
+
+      let best = null;
+      for (const d of decomps) {
+        const items = common();
+        const allMelds = [...d.melds, ...melds.map(m => ({ ...m, concealed: m.type === 'closed_kong' }))];
+        const isAllPons = allMelds.every(m => m.type !== 'chi');
+        const isAllExposed = melds.length === 5 && melds.every(m => m.type !== 'closed_kong');
+        if (isAllExposed && !ctx.isSelfDraw) items.push({ name: '全求人', tai: 2 });
+        if (isSingleWait && !isAllExposed) items.push({ name: '獨聽', tai: 1 });
+        let cp = 0, used = false;
+        for (const m of allMelds) {
+          if (m.type !== 'chi' && m.concealed) {
+            if (!ctx.isSelfDraw && !used && m.type === 'pon' && m.tiles[0] === ctx.winTile && d.pair !== ctx.winTile) used = true;
+            else cp++;
+          }
+        }
+        if (cp >= 5) items.push({ name: '五暗刻', tai: 8 });
+        else if (cp === 4) items.push({ name: '四暗刻', tai: 5 });
+        else if (cp === 3) items.push({ name: '三暗刻', tai: 2 });
+        if (isAllPons) items.push({ name: '碰碰胡', tai: 4 });
+        const ponTiles = allMelds.filter(m => m.type !== 'chi').map(m => m.tiles[0]);
+        const dp = [31,32,33].filter(x => ponTiles.includes(x)).length;
+        const wp = [27,28,29,30].filter(x => ponTiles.includes(x)).length;
+        if (dp === 3) items.push({ name: '大三元', tai: 8 });
+        else if (dp === 2 && [31,32,33].includes(d.pair)) items.push({ name: '小三元', tai: 4 });
+        else for (const x of [31,32,33]) if (ponTiles.includes(x)) items.push({ name: TILE_NAMES[x], tai: 1 });
+        if (wp === 4) items.push({ name: '大四喜', tai: 16 });
+        else if (wp === 3 && [27,28,29,30].includes(d.pair)) items.push({ name: '小四喜', tai: 8 });
+        else {
+          if (ponTiles.includes(ctx.roundWind)) items.push({ name: `圈風${TILE_NAMES[ctx.roundWind]}`, tai: 1 });
+          if (ponTiles.includes(ctx.seatWind)) items.push({ name: `門風${TILE_NAMES[ctx.seatWind]}`, tai: 1 });
+        }
+        const hasHonor = allTiles.some(t => t >= 27);
+        const hasPonOrKong = allMelds.some(m => m.type !== 'chi');
+        if (!ctx.isSelfDraw && !hasPonOrKong && !isSingleWait && (!rules.strictPingHu || (!hasHonor && flowers.length === 0))) {
+          items.push({ name: '平胡', tai: 2 });
+        }
+        const totalTai = items.reduce((s, x) => s + x.tai, 0);
+        if (!best || totalTai > best.totalTai) {
+          best = { isWin: true, totalTai, items, waits, totalAmount: rules.baseScore + totalTai * rules.taiScore };
+        }
+      }
+      if (liKuOk) {
+        const items = [...common(), { name: '嚦咕嚦咕', tai: 8 }];
+        const totalTai = items.reduce((s, x) => s + x.tai, 0);
+        if (!best || totalTai > best.totalTai) {
+          best = { isWin: true, totalTai, items, waits, totalAmount: rules.baseScore + totalTai * rules.taiScore };
+        }
+      }
+      return best;
+    }
+
+    function createTileEl(t, extraClass = '') {
+      const el = document.createElement('div');
+      el.className = `tile ${extraClass}`.trim();
+      if (t <= 8) {
+        el.classList.add('man');
+        el.innerHTML = `<span class="num">${NUM_CN[t]}</span><span class="suit">萬</span>`;
+      } else if (t <= 17) {
+        el.classList.add('pin');
+        el.innerHTML = `<span class="num">${t - 8}</span><span class="suit">筒</span>`;
+      } else if (t <= 26) {
+        el.classList.add('sou');
+        el.innerHTML = `<span class="num">${t - 17}</span><span class="suit">條</span>`;
+      } else if (t <= 30) {
+        el.classList.add('wind');
+        el.textContent = TILE_NAMES[t];
+      } else if (t === 31) {
+        el.classList.add('dragon-r'); el.textContent = '中';
+      } else if (t === 32) {
+        el.classList.add('dragon-g'); el.textContent = '發';
+      } else {
+        el.classList.add('dragon-w'); el.textContent = '白';
+      }
+      el.title = TILE_NAMES[t];
+      return el;
+    }
+
+    function renderMelds(melds, sizeClass = '') {
+      const wrap = document.createElement('div');
+      wrap.className = 'tile-group';
+      for (const m of melds || []) {
+        const mg = document.createElement('div');
+        mg.className = 'meld-group';
+        if (m.type === 'closed_kong') {
+          mg.appendChild(createTileEl(m.tiles[0], `closed-back ${sizeClass}`));
+          mg.appendChild(createTileEl(m.tiles[0], sizeClass));
+          mg.appendChild(createTileEl(m.tiles[0], sizeClass));
+          mg.appendChild(createTileEl(m.tiles[0], `closed-back ${sizeClass}`));
+        } else {
+          m.tiles.forEach(t => mg.appendChild(createTileEl(t, sizeClass)));
+        }
+        wrap.appendChild(mg);
+      }
+      return wrap;
+    }
+
+    // 戰績
+    let statScore = 0, statCombo = 0, statCorrect = 0, statTotal = 0;
+    function updateStats(ok) {
+      statTotal++;
+      if (ok) { statCorrect++; statCombo++; statScore += 100 + (statCombo - 1) * 20; }
+      else statCombo = 0;
+      document.getElementById('stat-score').textContent = statScore;
+      document.getElementById('stat-combo').textContent = statCombo;
+      document.getElementById('stat-acc').textContent = `${statCorrect}/${statTotal}`;
+    }
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        ['tai', 'wait', 'solo', 'multi'].forEach(id => {
+          document.getElementById(`panel-${id}`).classList.toggle('hidden', id !== tab);
+        });
+      });
+    });
+
+    // Rules Modal
+    const modal = document.getElementById('rules-modal');
+    document.getElementById('btn-rules').addEventListener('click', () => {
+      document.getElementById('r-base').value = RULES.baseScore;
+      document.getElementById('r-tai').value = RULES.taiScore;
+      document.getElementById('r-flower').checked = RULES.hasFlower;
+      document.getElementById('r-pinghu').checked = RULES.strictPingHu;
+      document.getElementById('r-liku').checked = RULES.allowLiKu;
+      document.getElementById('r-multiron').checked = RULES.allowMultiRon;
+      document.getElementById('r-ziyise').value = String(RULES.ziYiSeTai);
+      modal.classList.remove('hidden');
+    });
+    document.getElementById('r-cancel').addEventListener('click', () => modal.classList.add('hidden'));
+    document.getElementById('r-save').addEventListener('click', () => {
+      saveRules({
+        baseScore: Number(document.getElementById('r-base').value) || 100,
+        taiScore: Number(document.getElementById('r-tai').value) || 20,
+        hasFlower: document.getElementById('r-flower').checked,
+        strictPingHu: document.getElementById('r-pinghu').checked,
+        allowLiKu: document.getElementById('r-liku').checked,
+        allowMultiRon: document.getElementById('r-multiron').checked,
+        ziYiSeTai: Number(document.getElementById('r-ziyise').value) || 8,
+      });
+      modal.classList.add('hidden');
+      loadTaiQuestion();
+      loadWaitQuestion();
+    });
+
+    // ==========================================
+    // 1. 算台挑戰 & 2. 多面聽快手
+    // ==========================================
+    const rand = n => Math.floor(Math.random() * n);
+    function tryAdd(counts, tiles) {
+      for (const t of tiles) if (counts[t] >= 4) return false;
+      for (const t of tiles) counts[t]++;
+      return true;
+    }
+
+    function generateWinHand(mode = 'random') {
+      while (true) {
+        const tc = new Array(34).fill(0);
+        const melds = [], handTiles = [];
+        const isQing = mode === 'qing';
+        const qingSuit = rand(3) * 9;
+        const exposed = isQing ? 0 : (Math.random() < 0.45 ? rand(3) : 0);
+        const biasAllPon = !isQing && Math.random() < 0.22;
+        const biasPing = !isQing && !biasAllPon && exposed === 0 && Math.random() < 0.25;
+        let ok = true;
+        for (let i = 0; i < 5; i++) {
+          let mt = null;
+          for (let tr = 0; tr < 20; tr++) {
+            const wantChi = biasPing ? true : (biasAllPon ? false : Math.random() < 0.62);
+            let cand;
+            if (wantChi) {
+              const bs = isQing ? qingSuit : rand(3) * 9;
+              const st = bs + rand(7);
+              cand = [st, st + 1, st + 2];
+            } else {
+              const t = isQing ? qingSuit + rand(9) : (Math.random() < 0.3 ? 27 + rand(7) : rand(27));
+              cand = [t, t, t];
+            }
+            if (tryAdd(tc, cand)) { mt = cand; break; }
+          }
+          if (!mt) { ok = false; break; }
+          if (i < exposed) melds.push({ type: mt[0] !== mt[1] ? 'chi' : (Math.random() < 0.15 ? 'closed_kong' : 'pon'), tiles: mt });
+          else handTiles.push(...mt);
+        }
+        if (!ok) continue;
+        let pair = -1;
+        for (let tr = 0; tr < 25; tr++) {
+          const t = isQing ? qingSuit + rand(9) : (biasPing ? rand(27) : rand(34));
+          if (tc[t] <= 2) { tc[t] += 2; pair = t; break; }
+        }
+        if (pair === -1) continue;
+        handTiles.push(pair, pair);
+        handTiles.sort((a, b) => a - b);
+        const winTile = handTiles[rand(handTiles.length)];
+        const isSelfDraw = Math.random() < 0.45;
+        const isDealer = Math.random() < 0.35;
+        const flowers = [];
+        if (RULES.hasFlower && !biasPing && Math.random() < 0.5) {
+          const fc = Math.random() < 0.12 ? 4 : 1 + rand(2);
+          if (fc === 4) flowers.push(...(Math.random() < 0.5 ? [1,2,3,4] : [5,6,7,8]));
+          else for (let k = 0; k < fc; k++) { const f = 1 + rand(8); if (!flowers.includes(f)) flowers.push(f); }
+          flowers.sort((a, b) => a - b);
+        }
+        const ctx = {
+          handTiles, handCounts: toCounts(handTiles), winTile, melds, flowers,
+          isSelfDraw, roundWind: 27 + rand(4), seatWind: 27 + rand(4),
+          isDealer, dealerStreak: isDealer ? (Math.random() < 0.5 ? rand(3) + 1 : 0) : 0,
+          isOpponentDealer: !isDealer && !isSelfDraw && Math.random() < 0.25, flags: {}
+        };
+        const score = calculateScore(ctx, RULES);
+        if (score.isWin) return { ctx, score };
+      }
+    }
+
+    let currentTaiQ = null, taiAnswered = false;
+    function loadTaiQuestion() {
+      taiAnswered = false;
+      currentTaiQ = generateWinHand('random');
+      const { ctx } = currentTaiQ;
+      const bar = document.getElementById('tai-context');
+      bar.innerHTML = '';
+      const addB = (t, c = '') => { const s = document.createElement('span'); s.className = `badge ${c}`; s.textContent = t; bar.appendChild(s); };
+      addB(`圈風：${TILE_NAMES[ctx.roundWind]}`);
+      addB(`門風：${TILE_NAMES[ctx.seatWind]}`);
+      addB(ctx.isSelfDraw ? '自摸' : '別家放槍', 'gold');
+      if (ctx.isDealer) addB(ctx.dealerStreak > 0 ? `你是莊家（連${ctx.dealerStreak}拉${ctx.dealerStreak}）` : '你是莊家', 'gold');
+      else if (ctx.isOpponentDealer) addB(ctx.dealerStreak > 0 ? `放槍者莊家（連${ctx.dealerStreak}拉${ctx.dealerStreak}）` : '放槍者莊家', 'gold');
+      addB(ctx.flowers.length ? `花牌：${ctx.flowers.map(f => FLOWER_NAMES[f]).join('、')}` : '無花', ctx.flowers.length ? 'flower' : '');
+
+      const area = document.getElementById('tai-hand');
+      area.innerHTML = '';
+      if (ctx.melds.length) area.appendChild(renderMelds(ctx.melds));
+      const wrap = document.createElement('div');
+      wrap.className = 'tile-group';
+      const sorted = [...ctx.handTiles];
+      sorted.splice(sorted.indexOf(ctx.winTile), 1);
+      sorted.forEach(t => wrap.appendChild(createTileEl(t)));
+      wrap.appendChild(createTileEl(ctx.winTile, 'win-tile'));
+      area.appendChild(wrap);
+      const rb = document.getElementById('tai-result'); rb.className = 'result-box'; rb.innerHTML = '';
+    }
+    document.getElementById('tai-minus').addEventListener('click', () => { const i = document.getElementById('tai-input'); i.value = Math.max(0, Number(i.value) - 1); });
+    document.getElementById('tai-plus').addEventListener('click', () => { const i = document.getElementById('tai-input'); i.value = Math.min(99, Number(i.value) + 1); });
+    document.getElementById('tai-submit').addEventListener('click', () => {
+      if (taiAnswered || !currentTaiQ) return;
+      taiAnswered = true;
+      const g = Number(document.getElementById('tai-input').value);
+      const { score } = currentTaiQ;
+      const ok = g === score.totalTai;
+      updateStats(ok);
+      const rb = document.getElementById('tai-result');
+      rb.className = `result-box show ${ok ? 'ok' : 'bad'}`;
+      rb.innerHTML = `<div class="result-title">${ok ? '✅ 答對了！' : `❌ 你答 ${g} 台`} — 正確 ${score.totalTai} 台（${score.totalAmount} 元）</div>
+        <div class="tai-chips">${score.items.map(i => `<span class="tai-chip">${i.name} <strong>+${i.tai}</strong></span>`).join('')}</div>
+        <div class="section-label" style="margin-top:6px;">聽牌：${score.waits.map(w => TILE_NAMES[w]).join('、')}</div>`;
+    });
+    document.getElementById('tai-next').addEventListener('click', loadTaiQuestion);
+
+    // 多面聽快手
+    let currentWaitQ = null, selectedWaits = new Set(), waitAnswered = false;
+    const selectorBtns = new Map();
+    function buildWaitSelector() {
+      const grid = document.getElementById('wait-selector');
+      grid.innerHTML = '';
+      [[0,1,2,3,4,5,6,7,8],[9,10,11,12,13,14,15,16,17],[18,19,20,21,22,23,24,25,26],[27,28,29,30,31,32,33]].forEach(r => {
+        const row = document.createElement('div'); row.className = 'selector-row';
+        r.forEach(t => {
+          const el = createTileEl(t, 'mini clickable');
+          el.addEventListener('click', () => {
+            if (waitAnswered) return;
+            if (selectedWaits.has(t)) { selectedWaits.delete(t); el.classList.remove('selected'); }
+            else { selectedWaits.add(t); el.classList.add('selected'); }
+            document.getElementById('wait-selected-count').textContent = `已選 ${selectedWaits.size} 張`;
+          });
+          selectorBtns.set(t, el); row.appendChild(el);
+        });
+        grid.appendChild(row);
+      });
+    }
+    function loadWaitQuestion() {
+      waitAnswered = false; selectedWaits.clear();
+      selectorBtns.forEach(el => el.classList.remove('selected', 'ans-hit', 'ans-miss', 'ans-wrong'));
+      document.getElementById('wait-selected-count').textContent = '已選 0 張';
+      const diff = document.getElementById('wait-diff').value;
+      for (let a = 0; a < 40; a++) {
+        const { ctx, score } = generateWinHand(diff === 'qing' ? 'qing' : 'random');
+        if (diff === 'qing' && (ctx.melds.length > 0 || score.waits.length < 3)) continue;
+        const rem = [...ctx.handTiles]; rem.splice(rem.indexOf(ctx.winTile), 1); rem.sort((x, y) => x - y);
+        currentWaitQ = { handTiles16: rem, melds: ctx.melds, waits: score.waits };
+        break;
+      }
+      const area = document.getElementById('wait-hand'); area.innerHTML = '';
+      if (currentWaitQ.melds.length) area.appendChild(renderMelds(currentWaitQ.melds));
+      const wrap = document.createElement('div'); wrap.className = 'tile-group';
+      currentWaitQ.handTiles16.forEach(t => wrap.appendChild(createTileEl(t)));
+      area.appendChild(wrap);
+      const rb = document.getElementById('wait-result'); rb.className = 'result-box'; rb.innerHTML = '';
+    }
+    document.getElementById('wait-diff').addEventListener('change', loadWaitQuestion);
+    document.getElementById('wait-clear').addEventListener('click', () => {
+      if (waitAnswered) return;
+      selectedWaits.clear();
+      selectorBtns.forEach(el => el.classList.remove('selected'));
+      document.getElementById('wait-selected-count').textContent = '已選 0 張';
+    });
+    document.getElementById('wait-submit').addEventListener('click', () => {
+      if (waitAnswered || !currentWaitQ) return;
+      waitAnswered = true;
+      const ans = new Set(currentWaitQ.waits);
+      const ok = ans.size === selectedWaits.size && [...ans].every(t => selectedWaits.has(t));
+      selectorBtns.forEach((el, t) => {
+        el.classList.remove('selected');
+        if (ans.has(t) && selectedWaits.has(t)) el.classList.add('ans-hit');
+        else if (ans.has(t)) el.classList.add('ans-miss');
+        else if (selectedWaits.has(t)) el.classList.add('ans-wrong');
+      });
+      updateStats(ok);
+      const rb = document.getElementById('wait-result');
+      rb.className = `result-box show ${ok ? 'ok' : 'bad'}`;
+      rb.innerHTML = `<div class="result-title">${ok ? '✅ 完全正確！' : '❌ 還有漏選或誤選'}</div><div>正確聽牌（${currentWaitQ.waits.length} 洞）：<strong>${currentWaitQ.waits.map(w => TILE_NAMES[w]).join('、')}</strong></div>`;
+    });
+    document.getElementById('wait-next').addEventListener('click', loadWaitQuestion);
+
+    // ==========================================
+    // 3. 單機 1 對 3 實戰練習
+    // ==========================================
+    const SOLO_AI = [
+      { name: '你', isAI: false },
+      { name: '愛碰阿姨', isAI: true, ponRate: 0.8 },
+      { name: '鐵齒阿伯', isAI: true, ponRate: 0.35 },
+      { name: '防守學霸', isAI: true, ponRate: 0.2 },
+    ];
+    let solo = null;
+    let soloSelectedIdx = -1;
+    let soloTimer = null;
+
+    function buildDeck(hasFlower) {
+      const d = [];
+      for (let t = 0; t < 34; t++) for (let k = 0; k < 4; k++) d.push(t);
+      if (hasFlower) for (let f = 1; f <= 8; f++) d.push(100 + f);
+      for (let i = d.length - 1; i > 0; i--) { const j = rand(i + 1); [d[i], d[j]] = [d[j], d[i]]; }
+      return d;
+    }
+
+    function soloDraw(seat, back = false) {
+      const p = solo.players[seat];
+      while (solo.deck.length > 16) {
+        const t = back ? solo.deck.pop() : solo.deck.shift();
+        if (t >= 100) { p.flowers.push(t - 100); back = true; solo.log = `${p.name} 補花 ${FLOWER_NAMES[t - 100]}`; continue; }
+        p.hand.push(t);
+        return t;
+      }
+      return null;
+    }
+
+    function soloStartRound() {
+      clearTimeout(soloTimer);
+      soloSelectedIdx = -1;
+      if (!solo) {
+        solo = {
+          roundWind: 27, dealer: 0, dealerStreak: 0,
+          players: SOLO_AI.map((a, i) => ({ seat: i, name: a.name, isAI: a.isAI, ponRate: a.ponRate || 0, score: 0, hand: [], melds: [], flowers: [], discards: [] }))
+        };
+      }
+      solo.phase = 'playing';
+      solo.deck = buildDeck(RULES.hasFlower);
+      solo.lastDiscard = null;
+      solo.lastDrawn = null;
+      solo.result = null;
+      solo.players.forEach(p => { p.hand = []; p.melds = []; p.flowers = []; p.discards = []; });
+      for (let i = 0; i < 16; i++) for (let s = 0; s < 4; s++) soloDraw(s, false);
+      solo.turn = solo.dealer;
+      solo.lastDrawn = soloDraw(solo.dealer, false);
+      solo.log = `開局！莊家：${solo.players[solo.dealer].name}（連${solo.dealerStreak}拉${solo.dealerStreak}）`;
+      renderSolo();
+      soloTickAI();
+    }
+
+    function soloGetSeatWind(seat) { return 27 + ((seat - solo.dealer + 4) % 4); }
+
+    function soloFinishDraw() {
+      solo.phase = 'ended';
+      solo.dealerStreak++;
+      solo.result = { title: '流局（臭莊），莊家連莊！', ok: false, chips: [] };
+      solo.log = '海底剩 16 張流局';
+      renderSolo();
+    }
+
+    function soloSelfWin(seat) {
+      const p = solo.players[seat];
+      const wt = solo.lastDrawn !== null ? solo.lastDrawn : p.hand[p.hand.length - 1];
+      const res = calculateScore({
+        handCounts: toCounts(p.hand), winTile: wt, melds: p.melds, flowers: p.flowers,
+        isSelfDraw: true, roundWind: solo.roundWind, seatWind: soloGetSeatWind(seat),
+        isDealer: seat === solo.dealer, dealerStreak: solo.dealerStreak,
+        flags: { isLastTile: solo.deck.length <= 16 }
+      }, RULES);
+      if (!res.isWin) return;
+      solo.players.forEach(op => { if (op.seat !== seat) op.score -= res.totalAmount; });
+      p.score += res.totalAmount * 3;
+      if (seat === solo.dealer) solo.dealerStreak++;
+      else { solo.dealer = (solo.dealer + 1) % 4; solo.dealerStreak = 0; }
+      solo.phase = 'ended';
+      solo.result = { title: `${p.name} 自摸 ${res.totalTai} 台（各付 ${res.totalAmount} 元）！`, ok: seat === 0, chips: res.items };
+      solo.log = solo.result.title;
+      renderSolo();
+    }
+
+    function soloClosedKong(seat, tile) {
+      const p = solo.players[seat];
+      for (let i = 0; i < 4; i++) p.hand.splice(p.hand.indexOf(tile), 1);
+      p.melds.push({ type: 'closed_kong', tiles: [tile, tile, tile, tile] });
+      solo.log = `${p.name} 暗槓 ${TILE_NAMES[tile]}`;
+      solo.lastDrawn = soloDraw(seat, true);
+      if (solo.lastDrawn === null) soloFinishDraw();
+      else { renderSolo(); soloTickAI(); }
+    }
+
+    function soloValidClaims(seat) {
+      if (!solo.lastDiscard || solo.lastDiscard.seat === seat) return [];
+      const p = solo.players[seat];
+      const tile = solo.lastDiscard.tile;
+      const counts = toCounts(p.hand);
+      const claims = [];
+      const test = [...counts]; test[tile]++;
+      const wr = calculateScore({
+        handCounts: test, winTile: tile, melds: p.melds, flowers: p.flowers, isSelfDraw: false,
+        roundWind: solo.roundWind, seatWind: soloGetSeatWind(seat), isDealer: seat === solo.dealer,
+        dealerStreak: solo.dealerStreak, isOpponentDealer: solo.lastDiscard.seat === solo.dealer,
+        flags: { isLastTile: solo.deck.length <= 16 }
+      }, RULES);
+      if (wr.isWin) claims.push({ action: 'win', label: `胡 (${wr.totalTai}台)`, res: wr });
+      if (counts[tile] >= 3) claims.push({ action: 'kong', label: '明槓' });
+      if (counts[tile] >= 2) claims.push({ action: 'pon', label: '碰' });
+      if (seat === (solo.lastDiscard.seat + 1) % 4 && tile <= 26) {
+        const n = tile % 9, combos = [];
+        if (n >= 2 && counts[tile - 2] > 0 && counts[tile - 1] > 0) combos.push([tile - 2, tile - 1, tile]);
+        if (n >= 1 && n <= 7 && counts[tile - 1] > 0 && counts[tile + 1] > 0) combos.push([tile - 1, tile, tile + 1]);
+        if (n <= 6 && counts[tile + 1] > 0 && counts[tile + 2] > 0) combos.push([tile, tile + 1, tile + 2]);
+        if (combos.length) claims.push({ action: 'chi', label: '吃', combos });
+      }
+      return claims;
+    }
+
+    function soloChooseAIDiscard(p) {
+      const counts = toCounts(p.hand);
+      const arr = p.hand.map(t => {
+        let s = 0;
+        if (t >= 27) s -= counts[t] === 1 ? 10 : -6;
+        else {
+          const n = t % 9;
+          if (counts[t] >= 2) s += 8;
+          if (n > 0 && counts[t - 1] > 0) s += 4;
+          if (n < 8 && counts[t + 1] > 0) s += 4;
+          if (n > 1 && counts[t - 2] > 0) s += 2;
+          if (n < 7 && counts[t + 2] > 0) s += 2;
+        }
+        return { t, s };
+      }).sort((a, b) => a.s - b.s);
+      return arr[0].t;
+    }
+
+    function soloDiscard(seat, tile) {
+      if (solo.phase !== 'playing' || solo.turn !== seat) return;
+      const p = solo.players[seat];
+      const idx = p.hand.indexOf(tile);
+      if (idx === -1) return;
+      p.hand.splice(idx, 1);
+      p.discards.push(tile);
+      solo.lastDiscard = { seat, tile };
+      solo.lastDrawn = null;
+      soloSelectedIdx = -1;
+      solo.log = `${p.name} 打出 ${TILE_NAMES[tile]}`;
+
+      // 檢查三家 AI 有無胡牌
+      for (let s = 1; s < 4; s++) {
+        if (s === seat) continue;
+        const cs = soloValidClaims(s);
+        const w = cs.find(x => x.action === 'win');
+        if (w) {
+          solo.players[s].hand.push(tile);
+          solo.players[s].score += w.res.totalAmount;
+          solo.players[seat].score -= w.res.totalAmount;
+          if (s === solo.dealer) solo.dealerStreak++;
+          else { solo.dealer = (solo.dealer + 1) % 4; solo.dealerStreak = 0; }
+          solo.phase = 'ended';
+          solo.result = { title: `${solo.players[s].name} 胡了 ${p.name}（${w.res.totalTai} 台 / ${w.res.totalAmount} 元）`, ok: false, chips: w.res.items };
+          solo.log = solo.result.title;
+          renderSolo();
+          return;
+        }
+      }
+
+      // 若玩家可吃碰槓胡 -> 等待玩家選擇
+      const myClaims = seat !== 0 ? soloValidClaims(0) : [];
+      if (myClaims.length > 0) {
+        solo.phase = 'claiming';
+        solo.myClaims = myClaims;
+        renderSolo();
+        return;
+      }
+
+      // 檢查 AI 碰
+      for (let s = 1; s < 4; s++) {
+        if (s === seat) continue;
+        const cs = soloValidClaims(s);
+        if (cs.some(x => x.action === 'pon') && Math.random() < solo.players[s].ponRate) {
+          const ap = solo.players[s];
+          for (let i = 0; i < 2; i++) ap.hand.splice(ap.hand.indexOf(tile), 1);
+          ap.melds.push({ type: 'pon', tiles: [tile, tile, tile] });
+          p.discards.pop();
+          solo.turn = s;
+          solo.lastDrawn = null;
+          solo.log = `${ap.name} 碰 ${TILE_NAMES[tile]}`;
+          renderSolo();
+          soloTickAI();
+          return;
+        }
+      }
+
+      soloNextTurn((seat + 1) % 4);
+    }
+
+    function soloNextTurn(nextSeat) {
+      if (solo.deck.length <= 16) { soloFinishDraw(); return; }
+      solo.phase = 'playing';
+      solo.myClaims = [];
+      solo.turn = nextSeat;
+      solo.lastDrawn = soloDraw(nextSeat, false);
+      if (solo.lastDrawn === null) { soloFinishDraw(); return; }
+      renderSolo();
+      soloTickAI();
+    }
+
+    function soloTickAI() {
+      clearTimeout(soloTimer);
+      if (!solo || solo.phase !== 'playing' || solo.turn === 0) return;
+      const p = solo.players[solo.turn];
+      soloTimer = setTimeout(() => {
+        if (solo.phase !== 'playing' || solo.turn !== p.seat) return;
+        const wr = solo.lastDrawn !== null && calculateScore({
+          handCounts: toCounts(p.hand), winTile: solo.lastDrawn, melds: p.melds, flowers: p.flowers,
+          isSelfDraw: true, roundWind: solo.roundWind, seatWind: soloGetSeatWind(p.seat),
+          isDealer: p.seat === solo.dealer, dealerStreak: solo.dealerStreak,
+          flags: { isLastTile: solo.deck.length <= 16 }
+        }, RULES).isWin;
+        if (wr) { soloSelfWin(p.seat); return; }
+        soloDiscard(p.seat, soloChooseAIDiscard(p));
+      }, 650);
+    }
+
+    function renderSolo() {
+      if (!solo) return;
+      document.getElementById('solo-info').textContent = `${TILE_NAMES[solo.roundWind]}風圈 ｜ 莊：${solo.players[solo.dealer].name}（連${solo.dealerStreak}）`;
+      document.getElementById('solo-deck').textContent = `剩餘 ${solo.deck.length} 張`;
+      document.getElementById('solo-last-discard').textContent = solo.lastDiscard ? `最新：${TILE_NAMES[solo.lastDiscard.tile]}（${solo.players[solo.lastDiscard.seat].name}）` : '最新：--';
+      document.getElementById('solo-log').textContent = solo.log;
+
+      const opps = document.getElementById('solo-opponents'); opps.innerHTML = '';
+      for (let s = 1; s < 4; s++) {
+        const p = solo.players[s];
+        const box = document.createElement('div');
+        box.className = `opp-box ${solo.phase === 'playing' && solo.turn === s ? 'active-turn' : ''}`;
+        box.innerHTML = `<div class="opp-head"><span>${p.name}${s === solo.dealer ? ' (莊)' : ''}</span><span style="color:var(--gold);">${p.score}</span></div>
+          <div>暗牌 ${p.hand.length} 張 ｜ 花 ${p.flowers.length}</div>`;
+        if (p.melds.length) box.appendChild(renderMelds(p.melds, 'xs'));
+        if (solo.phase === 'ended') {
+          const rev = document.createElement('div'); rev.className = 'tile-group'; rev.style.marginTop = '4px';
+          [...p.hand].sort((a,b) => a-b).forEach(t => rev.appendChild(createTileEl(t, 'xs')));
+          box.appendChild(rev);
+        }
+        const dis = document.createElement('div'); dis.className = 'opp-discards';
+        p.discards.forEach(t => dis.appendChild(createTileEl(t, 'xs')));
+        box.appendChild(dis);
+        opps.appendChild(box);
+      }
+
+      // 教練提示
+      const coachBox = document.getElementById('solo-coach-box');
+      const me = solo.players[0];
+      if (document.getElementById('solo-coach').checked && solo.phase === 'playing') {
+        if (me.hand.length + me.melds.length * 3 === 16) {
+          const ws = getWaits(toCounts(me.hand), me.melds, RULES);
+          coachBox.classList.remove('hidden');
+          coachBox.innerHTML = ws.length ? `💡 <strong>已聽牌！</strong> 聽：${ws.map(w => `<strong style="color:var(--gold);">${TILE_NAMES[w]}</strong>`).join('、')}` : '💡 目前尚未聽牌，等待摸牌進張。';
+        } else {
+          // 找出打掉後能聽牌的選擇
+          const sugg = [];
+          const uniq = [...new Set(me.hand)];
+          for (const t of uniq) {
+            const c = toCounts(me.hand); c[t]--;
+            const ws = getWaits(c, me.melds, RULES);
+            if (ws.length) sugg.push(`打 ${TILE_NAMES[t]} → 聽 ${ws.map(w => TILE_NAMES[w]).join('/')}`);
+          }
+          coachBox.classList.remove('hidden');
+          coachBox.innerHTML = sugg.length ? `💡 <strong>可聽牌捨牌：</strong>${sugg.slice(0, 3).join(' ｜ ')}` : '💡 輪到你出牌，尚未達聽牌階段。';
+        }
+      } else coachBox.classList.add('hidden');
+
+      // 操作按鈕列
+      const ab = document.getElementById('solo-actions'); ab.innerHTML = '';
+      if (solo.phase === 'playing' && solo.turn === 0) {
+        const myCounts = toCounts(me.hand);
+        const canWin = solo.lastDrawn !== null && calculateScore({
+          handCounts: myCounts, winTile: solo.lastDrawn, melds: me.melds, flowers: me.flowers,
+          isSelfDraw: true, roundWind: solo.roundWind, seatWind: soloGetSeatWind(0),
+          isDealer: solo.dealer === 0, dealerStreak: solo.dealerStreak,
+          flags: { isLastTile: solo.deck.length <= 16 }
+        }, RULES).isWin;
+        if (canWin) {
+          const b = document.createElement('button'); b.className = 'btn btn-danger'; b.textContent = '🎉 自摸胡牌！';
+          b.onclick = () => soloSelfWin(0); ab.appendChild(b);
+        }
+        for (let t = 0; t < 34; t++) {
+          if (myCounts[t] === 4) {
+            const b = document.createElement('button'); b.className = 'btn btn-accent'; b.textContent = `暗槓 ${TILE_NAMES[t]}`;
+            b.onclick = () => soloClosedKong(0, t); ab.appendChild(b);
+          }
+        }
+      } else if (solo.phase === 'claiming') {
+        solo.myClaims.forEach(c => {
+          if (c.action === 'chi') {
+            c.combos.forEach(combo => {
+              const b = document.createElement('button'); b.className = 'btn btn-ok';
+              b.textContent = `吃 (${combo.map(x => TILE_NAMES[x]).join('')})`;
+              b.onclick = () => {
+                const { seat, tile } = solo.lastDiscard;
+                combo.forEach(ct => { if (ct !== tile) me.hand.splice(me.hand.indexOf(ct), 1); });
+                me.melds.push({ type: 'chi', tiles: combo });
+                solo.players[seat].discards.pop();
+                solo.phase = 'playing'; solo.turn = 0; solo.lastDrawn = null; solo.log = `你 吃 ${TILE_NAMES[tile]}`;
+                renderSolo();
+              };
+              ab.appendChild(b);
+            });
+          } else {
+            const b = document.createElement('button');
+            b.className = `btn ${c.action === 'win' ? 'btn-danger' : 'btn-primary'}`;
+            b.textContent = c.label;
+            b.onclick = () => {
+              const { seat, tile } = solo.lastDiscard;
+              if (c.action === 'win') {
+                me.hand.push(tile); me.score += c.res.totalAmount; solo.players[seat].score -= c.res.totalAmount;
+                if (solo.dealer === 0) solo.dealerStreak++; else { solo.dealer = (solo.dealer + 1) % 4; solo.dealerStreak = 0; }
+                solo.phase = 'ended';
+                solo.result = { title: `🎉 你胡了 ${solo.players[seat].name}！${c.res.totalTai} 台（${c.res.totalAmount} 元）`, ok: true, chips: c.res.items };
+                renderSolo();
+              } else if (c.action === 'pon') {
+                for (let i = 0; i < 2; i++) me.hand.splice(me.hand.indexOf(tile), 1);
+                me.melds.push({ type: 'pon', tiles: [tile, tile, tile] });
+                solo.players[seat].discards.pop();
+                solo.phase = 'playing'; solo.turn = 0; solo.lastDrawn = null; solo.log = `你 碰 ${TILE_NAMES[tile]}`;
+                renderSolo();
+              } else if (c.action === 'kong') {
+                for (let i = 0; i < 3; i++) me.hand.splice(me.hand.indexOf(tile), 1);
+                me.melds.push({ type: 'open_kong', tiles: [tile, tile, tile, tile] });
+                solo.players[seat].discards.pop();
+                solo.phase = 'playing'; solo.turn = 0; solo.lastDrawn = soloDraw(0, true); solo.log = `你 槓 ${TILE_NAMES[tile]}`;
+                if (solo.lastDrawn === null) soloFinishDraw(); else renderSolo();
+              }
+            };
+            ab.appendChild(b);
+          }
+        });
+        const pass = document.createElement('button'); pass.className = 'btn btn-secondary'; pass.textContent = '過';
+        pass.onclick = () => soloNextTurn((solo.lastDiscard.seat + 1) % 4);
+        ab.appendChild(pass);
+      }
+
+      document.getElementById('solo-my-label').textContent = `你的手牌（分數：${me.score}${solo.dealer === 0 ? ' ｜ 莊家' : ''} ｜ 花：${me.flowers.map(f => FLOWER_NAMES[f]).join(' ') || '無'}）`;
+      const myHand = document.getElementById('solo-my-hand'); myHand.innerHTML = '';
+      if (me.melds.length) myHand.appendChild(renderMelds(me.melds));
+      const wrap = document.createElement('div'); wrap.className = 'tile-group';
+      const sorted = [...me.hand].sort((a, b) => a - b);
+      sorted.forEach((t, idx) => {
+        const el = createTileEl(t, `clickable ${soloSelectedIdx === idx ? 'selected' : ''}`);
+        el.addEventListener('click', () => {
+          if (solo.phase !== 'playing' || solo.turn !== 0) return;
+          if (soloSelectedIdx === idx) soloDiscard(0, t);
+          else { soloSelectedIdx = idx; renderSolo(); }
+        });
+        wrap.appendChild(el);
+      });
+      myHand.appendChild(wrap);
+
+      const md = document.getElementById('solo-my-discards'); md.innerHTML = '';
+      me.discards.forEach(t => md.appendChild(createTileEl(t, 'xs')));
+
+      const rb = document.getElementById('solo-result');
+      if (solo.result) {
+        rb.className = `result-box show ${solo.result.ok ? 'ok' : 'bad'}`;
+        rb.innerHTML = `<div class="result-title">${solo.result.title}</div>
+          <div class="tai-chips">${(solo.result.chips || []).map(i => `<span class="tai-chip">${i.name} <strong>+${i.tai}</strong></span>`).join('')}</div>`;
+      } else { rb.className = 'result-box'; rb.innerHTML = ''; }
+    }
+    document.getElementById('solo-start').addEventListener('click', soloStartRound);
+    document.getElementById('solo-coach').addEventListener('change', renderSolo);
+
+    // ==========================================
+    // 4. 多人連線（WebSocket Client）
+    // ==========================================
+    let ws = null, mpState = null, mpSelectedIdx = -1;
+    function connectWS(onOpen) {
+      const status = document.getElementById('mp-status');
+      if (location.protocol === 'file:') {
+        status.className = 'result-box show bad';
+        status.textContent = '目前為本機 file:// 開啟，請先執行 npm install && npm start 並開啟 http://localhost:3000 使用多人連線。';
+        return;
+      }
+      if (ws && ws.readyState === 1) { onOpen(); return; }
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${proto}//${location.host}`);
+      status.className = 'result-box show';
+      status.textContent = '連線伺服器中...';
+      ws.onopen = () => { status.textContent = '已連線！'; onOpen(); };
+      ws.onerror = () => { status.className = 'result-box show bad'; status.textContent = 'WebSocket 連線失敗，請確認 server.js 已啟動。'; };
+      ws.onmessage = (e) => {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'error') {
+          status.className = 'result-box show bad'; status.textContent = msg.message;
+        } else if (msg.type === 'state') {
+          mpState = msg; mpSelectedIdx = -1;
+          document.getElementById('mp-lobby').classList.add('hidden');
+          document.getElementById('mp-room').classList.remove('hidden');
+          renderMP();
+        }
+      };
+    }
+
+    document.getElementById('mp-create').addEventListener('click', () => {
+      connectWS(() => ws.send(JSON.stringify({ type: 'create', name: document.getElementById('mp-name').value || '房主', rules: RULES })));
+    });
+    document.getElementById('mp-join').addEventListener('click', () => {
+      const code = document.getElementById('mp-code-input').value.trim();
+      if (!code) return;
+      connectWS(() => ws.send(JSON.stringify({ type: 'join', code, name: document.getElementById('mp-name').value || '玩家' })));
+    });
+    document.getElementById('mp-fill-ai').addEventListener('click', () => ws && ws.send(JSON.stringify({ type: 'fillAI' })));
+    document.getElementById('mp-start').addEventListener('click', () => ws && ws.send(JSON.stringify({ type: 'start' })));
+
+    function renderMP() {
+      if (!mpState) return;
+      document.getElementById('mp-room-badge').textContent = `房號 ${mpState.code}`;
+      document.getElementById('mp-deck-badge').textContent = `剩餘 ${mpState.deckRemaining} 張`;
+      document.getElementById('mp-last-discard').textContent = mpState.lastDiscard ? `最新：${TILE_NAMES[mpState.lastDiscard.tile]}` : '最新：--';
+      document.getElementById('mp-log').textContent = mpState.log[0] || '';
+      document.getElementById('mp-fill-ai').classList.toggle('hidden', mpState.phase !== 'lobby' || mpState.players.length >= 4);
+
+      const opps = document.getElementById('mp-opponents'); opps.innerHTML = '';
+      mpState.players.forEach(p => {
+        if (p.seat === mpState.viewerSeat) return;
+        const box = document.createElement('div');
+        box.className = `opp-box ${mpState.phase === 'playing' && mpState.turn === p.seat ? 'active-turn' : ''}`;
+        box.innerHTML = `<div class="opp-head"><span>${p.name}${p.seat === mpState.dealer ? ' (莊)' : ''}${!p.connected ? ' [託管]' : ''}</span><span style="color:var(--gold);">${p.score}</span></div>
+          <div>暗牌 ${p.handCount} 張 ｜ 花 ${p.flowers.length}</div>`;
+        if (p.melds.length) box.appendChild(renderMelds(p.melds, 'xs'));
+        if (p.hand && mpState.phase === 'ended') {
+          const rev = document.createElement('div'); rev.className = 'tile-group'; rev.style.marginTop = '4px';
+          p.hand.forEach(t => rev.appendChild(createTileEl(t, 'xs')));
+          box.appendChild(rev);
+        }
+        const dis = document.createElement('div'); dis.className = 'opp-discards';
+        p.discards.forEach(t => dis.appendChild(createTileEl(t, 'xs')));
+        box.appendChild(dis);
+        opps.appendChild(box);
+      });
+
+      const ab = document.getElementById('mp-actions'); ab.innerHTML = '';
+      if (mpState.selfActions) {
+        if (mpState.selfActions.canWin) {
+          const b = document.createElement('button'); b.className = 'btn btn-danger'; b.textContent = '🎉 自摸！';
+          b.onclick = () => ws.send(JSON.stringify({ type: 'selfWin' })); ab.appendChild(b);
+        }
+        (mpState.selfActions.closedKongs || []).forEach(t => {
+          const b = document.createElement('button'); b.className = 'btn btn-accent'; b.textContent = `暗槓 ${TILE_NAMES[t]}`;
+          b.onclick = () => ws.send(JSON.stringify({ type: 'closedKong', tile: t })); ab.appendChild(b);
+        });
+      }
+      if (mpState.myClaims && mpState.myClaims.length > 0) {
+        mpState.myClaims.forEach(c => {
+          if (c.action === 'chi') {
+            c.combos.forEach(combo => {
+              const b = document.createElement('button'); b.className = 'btn btn-ok';
+              b.textContent = `吃 (${combo.map(x => TILE_NAMES[x]).join('')})`;
+              b.onclick = () => ws.send(JSON.stringify({ type: 'claim', action: 'chi', combo })); ab.appendChild(b);
+            });
+          } else {
+            const b = document.createElement('button');
+            b.className = `btn ${c.action === 'win' ? 'btn-danger' : 'btn-primary'}`; b.textContent = c.label;
+            b.onclick = () => ws.send(JSON.stringify({ type: 'claim', action: c.action })); ab.appendChild(b);
+          }
+        });
+        const pass = document.createElement('button'); pass.className = 'btn btn-secondary'; pass.textContent = '過';
+        pass.onclick = () => ws.send(JSON.stringify({ type: 'claim', action: 'pass' })); ab.appendChild(pass);
+      }
+
+      const me = mpState.players[mpState.viewerSeat];
+      if (!me) return;
+      document.getElementById('mp-my-label').textContent = `${me.name}（分數：${me.score}${me.seat === mpState.dealer ? ' ｜ 莊家' : ''}）`;
+      const myHand = document.getElementById('mp-my-hand'); myHand.innerHTML = '';
+      if (me.melds.length) myHand.appendChild(renderMelds(me.melds));
+      const wrap = document.createElement('div'); wrap.className = 'tile-group';
+      (me.hand || []).forEach((t, idx) => {
+        const el = createTileEl(t, `clickable ${mpSelectedIdx === idx ? 'selected' : ''}`);
+        el.addEventListener('click', () => {
+          if (mpState.phase !== 'playing' || mpState.turn !== mpState.viewerSeat) return;
+          if (mpSelectedIdx === idx) ws.send(JSON.stringify({ type: 'discard', tile: t }));
+          else { mpSelectedIdx = idx; renderMP(); }
+        });
+        wrap.appendChild(el);
+      });
+      myHand.appendChild(wrap);
+
+      const md = document.getElementById('mp-my-discards'); md.innerHTML = '';
+      me.discards.forEach(t => md.appendChild(createTileEl(t, 'xs')));
+
+      const rb = document.getElementById('mp-result');
+      if (mpState.lastResult) {
+        if (mpState.lastResult.type === 'draw') {
+          rb.className = 'result-box show'; rb.innerHTML = `<div class="result-title">${mpState.lastResult.message}</div>`;
+        } else {
+          const d = mpState.lastResult.details || [];
+          rb.className = 'result-box show ok';
+          rb.innerHTML = `<div class="result-title">${d.map(x => `${x.name} ${x.totalTai}台(${x.totalAmount}元)`).join('、')}</div>
+            <div class="tai-chips">${d.flatMap(x => x.items).map(i => `<span class="tai-chip">${i.name} <strong>+${i.tai}</strong></span>`).join('')}</div>`;
+        }
+      } else { rb.className = 'result-box'; rb.innerHTML = ''; }
+    }
+
+    // 啟動單機預設頁面
+    buildWaitSelector();
+    loadTaiQuestion();
+    loadWaitQuestion();
+  </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "taiwanmahjong",
+  "version": "1.0.0",
+  "description": "台灣 16 張麻將 PWA：算台挑戰、多面聽快手、單機 1 對 3 與多人連線",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
